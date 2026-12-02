@@ -4,7 +4,7 @@
 
 ## 开始协作
 
-1. 在 [Issues](../../issues) 认领任务，写清负责人、改动范围和验收标准。
+1. 在 [Issues](https://github.com/yiheb626-dev/CS201-FinalProject/issues) 认领任务，写清负责人、改动范围和验收标准。
 2. 克隆仓库，在 Codex 中打开项目目录，从最新的 `main` 创建任务分支。
 3. 本地验证改动后推送分支，开 Pull Request（PR），请队友审查后合并。
 

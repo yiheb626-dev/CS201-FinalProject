@@ -1,0 +1,19 @@
+# Java build artifacts
+*.class
+/out/
+/target/
+/build/
+/.gradle/
+
+# Local IDE settings
+/.idea/
+*.iml
+
+# Local environment overrides
+.env
+.env.local
+.env.*.local
+
+# OS metadata
+.DS_Store
+Thumbs.db
