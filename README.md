@@ -1,14 +1,61 @@
-# CS201 Final Project
+# DKU Lost & Found
 
-这个仓库用于 CS201 期末项目的团队开发。
+DKU Lost & Found is a Java Swing desktop application for reporting and finding items around Duke Kunshan University. It was built for CS 201. The campus map is the main interface, so you can start with the place where an item was found and narrow the results by type and date.
 
-## 开始协作
+## What you can do
 
-1. 在 [Issues](https://github.com/yiheb626-dev/CS201-FinalProject/issues) 认领任务，写清负责人、改动范围和验收标准。
-2. 克隆仓库，在 Codex 中打开项目目录，从最新的 `main` 创建任务分支。
-3. 本地验证改动后推送分支，开 Pull Request（PR），请队友审查后合并。
+- **Browse the campus map.** Click any of the 24 marked areas to see its reports. Zoom with the mouse wheel, drag the map when zoomed in, and use **Fit map** to reset the view.
+- **Search for an item.** Combine item type, campus area, and an inclusive date range. **Clear** removes the filters and map selection and closes the results panel.
+- **Report a found item.** Select **+**, enter an item name and type, choose the pickup time and location, and attach a photo. Click the map or use the location list to set the area. Include a phone number, an email address, or both.
+- **Inspect a report.** Open a result to see the item details and the finder's contact information. Select **View photo** to open the image in a separate window with zoom controls.
 
-- [团队协作流程](CONTRIBUTING.md)
-- [Codex 仓库指引](AGENTS.md)
+## Run on Windows
 
-项目确定构建和测试方式后，把环境要求和可运行的命令补在这里。
+Install **JDK 17 or later** and make sure `javac` and `java` are available in PowerShell. The application uses the Java standard library and has no external build dependencies. The Windows build was verified with JDK 25.
+
+### PowerShell
+
+Run these commands from the repository root.
+
+```powershell
+$sources = Get-ChildItem -LiteralPath '.\src' -Filter '*.java' | Select-Object -ExpandProperty FullName
+New-Item -ItemType Directory -Path '.\out\classes' -Force | Out-Null
+javac --release 17 -encoding UTF-8 -d '.\out\classes' $sources
+if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed' }
+Copy-Item -LiteralPath '.\src\campus-map.jpg' -Destination '.\out\classes\campus-map.jpg' -Force
+java -cp '.\out\classes' Main
+```
+
+The campus map is a classpath resource. The copy command places it next to `Main.class`.
+
+### IntelliJ IDEA
+
+1. Import the repository using **File → New → Project from Existing Sources** and select a Java SDK.
+2. If needed, right-click `src` and choose **Mark Directory as → Sources Root**.
+3. Open [Main.java](src/Main.java) and run its `main` method.
+
+## Reports and photos
+
+Pickup times use the campus time zone, Asia/Shanghai. Use `YYYY-MM-DD HH:MM` for pickup times and `YYYY-MM-DD` for search dates. The form checks the syntax of email addresses locally. It performs no email delivery or mailbox lookup.
+
+The photo picker accepts JPEG and PNG files. Inputs larger than 30 MiB are rejected. Photos with a long edge over 1,400 pixels are scaled down proportionally and saved as JPEG. The source image stays in place. **100%** in the photo viewer refers to the dimensions of the saved image.
+
+The application stores each item and its photo in a `<UUID>.report` file under `%USERPROFILE%\DKU Lost and Found`. Reports remain available after restarting the application. For a separate demo dataset, run `java '-Ddku.data.dir=.\out\demo-data' -cp '.\out\classes' Main` after compiling.
+
+## How it works
+
+| Component | Responsibility |
+| --- | --- |
+| [CampusArea.java](src/CampusArea.java) and [CampusMap.java](src/CampusMap.java) | Define the 24 polygons and transform between image and screen coordinates for drawing and hit detection. |
+| [SearchBar.java](src/SearchBar.java) and [ReportIndex.java](src/ReportIndex.java) | Translate form controls into filters and use a type index, an area index, and an ordered date index to find matching reports. |
+| [ReportForm.java](src/ReportForm.java) and [FoundItem.java](src/FoundItem.java) | Validate the report fields and capture the report metadata. |
+| [ReportStore.java](src/ReportStore.java) | Write versioned report files and load metadata and photos. The search index is updated after the file is saved. |
+| [PhotoFiles.java](src/PhotoFiles.java) and [PhotoViewer.java](src/PhotoViewer.java) | Decode, resize, preview, and display images. |
+
+Each index stores references to the same immutable reports. A query starts from the smallest applicable candidate set, checks every enabled filter, and sorts matches by pickup time, newest first. Photo import, report saves, and photo loading in the detail view run off the Swing event dispatch thread.
+
+## Credits
+
+The base image is cropped from the [2023 Duke Kunshan University campus map](https://gsi-static.dukekunshan.edu.cn/wp-content/uploads/2025/01/21144607/DKU-Campus-Map-2023.pdf). The app's clickable regions are listed in [Areas.md](src/Areas.md).
+
+ChatGPT/Codex assisted with parts of the implementation, debugging, testing, and documentation.
