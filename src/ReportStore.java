@@ -21,12 +21,27 @@ import javax.imageio.ImageIO;
  */
 final class ReportStore {
     private static final int FORMAT = 0x444B5501; // DKU followed by the format version.
+    private static final UUID DEMO_ID = UUID.fromString("81456755-30e2-4efa-bcb9-55537500ee82");
     private final Path folder;
 
     record Loaded(List<FoundItem> reports, int unreadableCount) {}
 
     ReportStore(Path folder) throws IOException {
         this.folder = Files.createDirectories(folder);
+    }
+
+    /** Seeds an empty release data directory with the single packaged example. */
+    void installDemo(InputStream demo) throws IOException {
+        try (var files = Files.newDirectoryStream(folder, "*.report")) {
+            if (files.iterator().hasNext()) return;
+        }
+        Path temporary = Files.createTempFile(folder, "demo-", ".tmp");
+        try {
+            Files.copy(demo, temporary, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temporary, pathFor(DEMO_ID), StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
     /** Reads report headers for indexing. An unreadable report is left on disk and counted. */
