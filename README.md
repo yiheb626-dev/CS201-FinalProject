@@ -1,21 +1,21 @@
 # DKU Lost & Found
 
-CS 201 期末项目。这个 Java Swing 桌面应用以昆山杜克大学校园地图为入口，帮助拾到物品的人发布招领记录，也让寻找失物的人按地点、类型和日期查阅记录。
+DKU Lost & Found is a Java Swing desktop application for reporting and finding items around Duke Kunshan University. It was built for CS 201. The campus map is the main interface, so you can start with the place where an item was found and narrow the results by type and date.
 
-## 功能
+## What you can do
 
-- **地图找物**。地图有 24 个可点击区域。点击编号或区域内的任意位置，就能查看该区域的记录。地图支持滚轮缩放、拖动和 `Fit map`。
-- **组合筛选**。悬浮搜索栏支持物品类型、校园区域和起止日期，两个日期边界都包含在结果中。可以只填部分筛选条件。点 `Clear` 会清空条件和地图选区，并收起结果或详情。
-- **发布招领**。点左下角 `+` 填写物品名称、类型、拾获时间、位置、联系方式和照片。描述可选。可以从下拉列表选地点，也可以点击地图。
-- **查看详情与大图**。点搜索结果可查看拾获地点、时间、描述和联系方式，点 `View photo` 可放大、缩小、查看保存尺寸或适应窗口。
+- **Browse the campus map.** Click any of the 24 marked areas to see its reports. Zoom with the mouse wheel, drag the map when zoomed in, and use **Fit map** to reset the view.
+- **Search for an item.** Combine item type, campus area, and an inclusive date range. **Clear** removes the filters and map selection and closes the results panel.
+- **Report a found item.** Select **+**, enter an item name and type, choose the pickup time and location, and attach a photo. Click the map or use the location list to set the area. Include a phone number, an email address, or both.
+- **Inspect a report.** Open a result to see the item details and the finder's contact information. Select **View photo** to open the image in a separate window with zoom controls.
 
-## 在 Windows 上运行
+## Run on Windows
 
-需要 **JDK 17 或更高版本**。当前版本用 Windows 上的 JDK 25 编译和验证，无需 Maven、Gradle 或第三方库。
+Install **JDK 17 or later** and make sure `javac` and `java` are available in PowerShell. The application uses the Java standard library and has no external build dependencies. The Windows build was verified with JDK 25.
 
 ### PowerShell
 
-从 GitHub 克隆仓库后，在仓库根目录运行以下命令。
+Run these commands from the repository root.
 
 ```powershell
 $sources = Get-ChildItem -LiteralPath '.\src' -Filter '*.java' | Select-Object -ExpandProperty FullName
@@ -26,56 +26,36 @@ Copy-Item -LiteralPath '.\src\campus-map.jpg' -Destination '.\out\classes\campus
 java -cp '.\out\classes' Main
 ```
 
-`campus-map.jpg` 必须在运行时类路径的根目录。上面的复制命令会将它放在 `Main.class` 所在的输出目录。
+The campus map is a classpath resource. The copy command places it next to `Main.class`.
 
 ### IntelliJ IDEA
 
-1. 使用 **File → New → Project from Existing Sources**，选择仓库根目录，并按现有源码创建 Java 项目。
-2. 在 **File → Project Structure** 设置 Project SDK。若 `src` 未自动识别为源码目录，右键 `src`，选 **Mark Directory as → Sources Root**。
-3. 打开 [Main.java](src/Main.java)，点击 `main` 方法左侧的绿色三角。若 IDEA 找不到地图资源，可用上面的 PowerShell 命令核对编译输出和资源位置。
+1. Import the repository using **File → New → Project from Existing Sources** and select a Java SDK.
+2. If needed, right-click `src` and choose **Mark Directory as → Sources Root**.
+3. Open [Main.java](src/Main.java) and run its `main` method.
 
-## 录入、照片与数据
+## Reports and photos
 
-- 拾获时间按北京时间填写，格式为 `YYYY-MM-DD HH:MM`。筛选日期使用 `YYYY-MM-DD`。
-- 手机和邮箱至少填一项。如果填写了邮箱，保存前会在本地核查格式。校验不发送邮件，也不验证地址是否能收件。
-- 建议选择 JPEG 或 PNG 图片，源文件大小上限为 30 MiB。导入时将长边超过 1400 像素的图片等比缩小，随后以 JPEG 编码写入记录。原文件仍保存在原处。大图窗口的 `100%` 对应已保存的图片尺寸。
-- 这是单机应用，默认数据目录是 `%USERPROFILE%\DKU Lost and Found`。每条报告有一个 `<UUID>.report` 文件，内含版本标识、记录字段和图片。重启后会读回记录，详情照片在打开相应条目后读取。
-- 可以在关闭软件后复制数据目录来备份。请把真实联系方式和照片留在本机。若要单独演示，先按前述命令编译，再运行 `java '-Ddku.data.dir=.\out\demo-data' -cp '.\out\classes' Main`。
+Pickup times use the campus time zone, Asia/Shanghai. Use `YYYY-MM-DD HH:MM` for pickup times and `YYYY-MM-DD` for search dates. The form checks the syntax of email addresses locally. It performs no email delivery or mailbox lookup.
 
-## 源码与设计
+The photo picker accepts JPEG and PNG files. Inputs larger than 30 MiB are rejected. Photos with a long edge over 1,400 pixels are scaled down proportionally and saved as JPEG. The source image stays in place. **100%** in the photo viewer refers to the dimensions of the saved image.
 
-| 文件 | 负责内容 |
+The application stores each item and its photo in a `<UUID>.report` file under `%USERPROFILE%\DKU Lost and Found`. Reports remain available after restarting the application. For a separate demo dataset, run `java '-Ddku.data.dir=.\out\demo-data' -cp '.\out\classes' Main` after compiling.
+
+## How it works
+
+| Component | Responsibility |
 | --- | --- |
-| [Main.java](src/Main.java)、[LostAndFoundWindow.java](src/LostAndFoundWindow.java) | 启动应用并连接地图、搜索、详情和录入流程 |
-| [CampusArea.java](src/CampusArea.java)、[CampusMap.java](src/CampusMap.java)、[Areas.md](src/Areas.md) | 区号、地图坐标、缩放、拖动与点击判定 |
-| [FoundItem.java](src/FoundItem.java)、[ItemType.java](src/ItemType.java)、[ReportForm.java](src/ReportForm.java) | 报告模型、物品分类、表单与输入校验 |
-| [SearchBar.java](src/SearchBar.java)、[ReportIndex.java](src/ReportIndex.java) | 搜索条件、索引和结果排序 |
-| [ReportStore.java](src/ReportStore.java) | 报告文件格式、保存和恢复 |
-| [PhotoFiles.java](src/PhotoFiles.java)、[PhotoViewer.java](src/PhotoViewer.java) | 照片导入、缩略图和大图 |
-| [Ui.java](src/Ui.java) | DKU 蓝绿配色、通用 Swing 控件与弹窗设置 |
+| [CampusArea.java](src/CampusArea.java) and [CampusMap.java](src/CampusMap.java) | Define the 24 polygons and transform between image and screen coordinates for drawing and hit detection. |
+| [SearchBar.java](src/SearchBar.java) and [ReportIndex.java](src/ReportIndex.java) | Translate form controls into filters and use a type index, an area index, and an ordered date index to find matching reports. |
+| [ReportForm.java](src/ReportForm.java) and [FoundItem.java](src/FoundItem.java) | Validate the report fields and capture the report metadata. |
+| [ReportStore.java](src/ReportStore.java) | Write versioned report files and load metadata and photos. The search index is updated after the file is saved. |
+| [PhotoFiles.java](src/PhotoFiles.java) and [PhotoViewer.java](src/PhotoViewer.java) | Decode, resize, preview, and display images. |
 
-### 数据结构与交互
+Each index stores references to the same immutable reports. A query starts from the smallest applicable candidate set, checks every enabled filter, and sorts matches by pickup time, newest first. Photo import, report saves, and photo loading in the detail view run off the Swing event dispatch thread.
 
-- `List<CampusArea>` 保存 24 个固定区域，区域边界使用 `Polygon`。绘制与点击检测使用同一份几何数据。点击位置先从界面坐标转换回原始地图坐标，再判断属于哪个区域。修改分区时保留已有编号，因为已保存报告用编号关联地点。
-- `EnumMap<ItemType, List<FoundItem>>` 按类型索引，`HashMap<Integer, List<FoundItem>>` 按区域编号索引，`TreeMap<LocalDate, List<FoundItem>>` 按校园日期索引。索引桶共享不可变的报告对象。
-- 组合查询从适用的索引中选择较小的候选集合，再核对全部条件。日期查询通过 `TreeMap` 的范围视图略过无关日期。结果按拾获时间从新到旧排序，相同时按报告 ID 排序。
-- 保存时先在同一目录写临时文件，写完后再原子移动到最终文件名。保存成功后才将记录加入搜索索引。表单导入图片、保存报告和详情读图由 `SwingWorker` 执行，以降低阻塞界面的可能。
-- 下拉菜单与提示由独立 Swing 弹窗承载。录入表单滚动时关闭菜单，避免它留在原位置遮挡字段。
+## Credits
 
-## 验证流程
+The base image is cropped from the [2023 Duke Kunshan University campus map](https://gsi-static.dukekunshan.edu.cn/wp-content/uploads/2025/01/21144607/DKU-Campus-Map-2023.pdf). The app's clickable regions are listed in [Areas.md](src/Areas.md).
 
-| 场景 | 预期结果 |
-| --- | --- |
-| 点击 6 区，追加日期和类型条件，再点 `Clear` | 结果符合全部筛选条件，清除后回到地图 |
-| 录入时点击地图，再填写格式错误的邮箱并提交 | 地点同步到表单，错误邮箱出现提示，记录不会写入 |
-| 提交一条带照片的报告，再关闭并重启 | 搜索能够找到该记录，详情能打开大图 |
-| 打开录入的下拉菜单并移动表单滚动位置 | 菜单收起，表单字段仍清晰可见 |
-| 调整窗口宽度或 Windows 显示缩放 | 搜索栏按空间排成一行或两行，长选项文字完整 |
-
-## 团队协作与资料来源
-
-从最新的 `main` 拉出任务分支，验证后通过 PR 提交。详见 [GitHub Issues](https://github.com/yiheb626-dev/CS201-FinalProject/issues)、[团队协作流程](CONTRIBUTING.md) 和 [Codex 仓库指引](AGENTS.md)。
-
-校园底图来自昆山杜克大学公布的 [2023 校园地图](https://gsi-static.dukekunshan.edu.cn/wp-content/uploads/2025/01/21144607/DKU-Campus-Map-2023.pdf)。仓库内的 `campus-map.jpg` 是程序所用的裁剪版本，点击分区与编号为本项目所设。
-
-项目开发使用 ChatGPT/Codex 辅助编写和调试部分代码、验证交互，并补充注释与说明。课程报告和展示中的 AI 使用说明应包含具体用途和有代表性的交互记录。
+ChatGPT/Codex assisted with parts of the implementation, debugging, testing, and documentation.
