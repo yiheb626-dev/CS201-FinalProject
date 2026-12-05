@@ -11,11 +11,19 @@ DKU Lost & Found is a Java Swing desktop application for reporting and finding i
 
 ## Run on Windows
 
-Install **JDK 17 or later** and make sure `javac` and `java` are available in PowerShell. The application uses the Java standard library and has no external build dependencies. The Windows build was verified with JDK 25.
+### Run the release JAR
 
-### PowerShell
+Install **Java 17 or later**, download `DKULostAndFound.jar` from [GitHub Releases](https://github.com/yiheb626-dev/CS201-FinalProject/releases/latest), and open PowerShell in the download folder.
 
-Run these commands from the repository root.
+```powershell
+java -jar .\DKULostAndFound.jar
+```
+
+Choose **Search** to find the bundled `la tiao` example. The JAR initializes an empty demo data folder with that report on launch. Its contact address is a placeholder. New reports saved from the JAR stay in `%USERPROFILE%\DKU Lost and Found Demo`.
+
+### Build from source in PowerShell
+
+Install **JDK 17 or later** and make sure `javac`, `java`, and `jar` are available. The application uses the Java standard library. Run these commands from the repository root.
 
 ```powershell
 $sources = Get-ChildItem -LiteralPath '.\src' -Filter '*.java' | Select-Object -ExpandProperty FullName
@@ -27,6 +35,13 @@ java -cp '.\out\classes' Main
 ```
 
 The campus map is a classpath resource. The copy command places it next to `Main.class`.
+
+To package the executable JAR with the map and demo report, compile first using the commands above, then run the following.
+
+```powershell
+jar --create --file '.\out\DKULostAndFound.jar' --main-class Main -C '.\out\classes' . -C . demo
+java -jar '.\out\DKULostAndFound.jar'
+```
 
 ### IntelliJ IDEA
 
@@ -40,7 +55,7 @@ Pickup times use the campus time zone, Asia/Shanghai. Use `YYYY-MM-DD HH:MM` for
 
 The photo picker accepts JPEG and PNG files. Inputs larger than 30 MiB are rejected. Photos with a long edge over 1,400 pixels are scaled down proportionally and saved as JPEG. The source image stays in place. **100%** in the photo viewer refers to the dimensions of the saved image.
 
-The application stores each item and its photo in a `<UUID>.report` file under `%USERPROFILE%\DKU Lost and Found`. Reports remain available after restarting the application. For a separate demo dataset, run `java '-Ddku.data.dir=.\out\demo-data' -cp '.\out\classes' Main` after compiling.
+The application stores each item and its photo in a `<UUID>.report` file. Running from source uses `%USERPROFILE%\DKU Lost and Found` by default. Reports remain available after restart. To give the release a separate data folder, run `java '-Ddku.data.dir=.\out\demo-data' -jar .\DKULostAndFound.jar`.
 
 ## How it works
 
