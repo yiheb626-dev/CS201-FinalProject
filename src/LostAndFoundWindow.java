@@ -69,6 +69,10 @@ final class LostAndFoundWindow extends JFrame {
         updateCount();
     }
 
+    @Override protected JRootPane createRootPane() {
+        return new CampusWindowRoot();
+    }
+
     private JComponent header() {
         JPanel header = new JPanel(new BorderLayout(22, 0));
         header.setBackground(Ui.BLUE);

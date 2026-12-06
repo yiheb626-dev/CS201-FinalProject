@@ -7,19 +7,22 @@ DKU Lost & Found is a Java Swing desktop application for reporting and finding i
 - **Browse the campus map.** Click any of the 24 marked areas to see its reports. Zoom with the mouse wheel, drag the map when zoomed in, and use **Fit map** to reset the view.
 - **Search for an item.** Combine item type, campus area, and an inclusive date range. **Clear** removes the filters and map selection and closes the results panel.
 - **Report a found item.** Select **+**, enter an item name and type, choose the pickup time and location, and attach a photo. Click the map or use the location list to set the area. Include a phone number, an email address, or both.
+- **Enter Chinese with Windows Pinyin.** The item name and description support the Windows candidate list and display the selected Chinese characters.
 - **Inspect a report.** Open a result to see the item details and the finder's contact information. Select **View photo** to open the image in a separate window with zoom controls.
 
 ## Run on Windows
 
 ### Run the release JAR
 
-Install **Java 17 or later**, download `DKULostAndFound.jar` from [GitHub Releases](https://github.com/yiheb626-dev/CS201-FinalProject/releases/latest), and open PowerShell in the download folder.
+Install **Java 17 or later**, [download the latest `DKULostAndFound.jar`](https://github.com/yiheb626-dev/CS201-FinalProject/releases/latest/download/DKULostAndFound.jar), and open PowerShell in the download folder.
 
 ```powershell
 java -jar .\DKULostAndFound.jar
 ```
 
 Choose **Search** to find the bundled `la tiao` example. The JAR initializes an empty demo data folder with that report on launch. Its contact address is a placeholder. New reports saved from the JAR stay in `%USERPROFILE%\DKU Lost and Found Demo`.
+
+To upgrade, close the running app and replace the old JAR with the new download. The new version reads your existing reports from the same data folder.
 
 ### Build from source in PowerShell
 
@@ -62,6 +65,7 @@ The application stores each item and its photo in a `<UUID>.report` file. Runnin
 | Component | Responsibility |
 | --- | --- |
 | [CampusArea.java](src/CampusArea.java) and [CampusMap.java](src/CampusMap.java) | Define the 24 polygons and transform between image and screen coordinates for drawing and hit detection. |
+| [CampusWindowRoot.java](src/CampusWindowRoot.java) | Buffers main-window repaints at the display's pixel scale so Windows IME composition and sidebar updates cannot copy stale map pixels over the form. |
 | [SearchBar.java](src/SearchBar.java) and [ReportIndex.java](src/ReportIndex.java) | Translate form controls into filters and use a type index, an area index, and an ordered date index to find matching reports. |
 | [ReportForm.java](src/ReportForm.java) and [FoundItem.java](src/FoundItem.java) | Validate the report fields and capture the report metadata. |
 | [ReportStore.java](src/ReportStore.java) | Write versioned report files and load metadata and photos. The search index is updated after the file is saved. |
