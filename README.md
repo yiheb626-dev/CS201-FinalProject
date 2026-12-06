@@ -2,6 +2,15 @@
 
 DKU Lost & Found is a Java Swing desktop application for reporting and finding items around Duke Kunshan University. It was built for CS 201. The campus map is the main interface, so you can start with the place where an item was found and narrow the results by type and date.
 
+## Contents
+
+- [What you can do](#what-you-can-do)
+- [Run on Windows](#run-on-windows)
+- [Reports and photos](#reports-and-photos)
+- [How it works](#how-it-works)
+- [Releases](#releases)
+- [Credits](#credits)
+
 ## What you can do
 
 - **Browse the campus map.** Click any of the 24 marked areas to see its reports. Zoom with the mouse wheel, drag the map when zoomed in, and use **Fit map** to reset the view.
@@ -56,7 +65,7 @@ java -jar '.\out\DKULostAndFound.jar'
 
 Pickup times use the campus time zone, Asia/Shanghai. Use `YYYY-MM-DD HH:MM` for pickup times and `YYYY-MM-DD` for search dates. The form checks the syntax of email addresses locally. It performs no email delivery or mailbox lookup.
 
-The photo picker accepts JPEG and PNG files. Inputs larger than 30 MiB are rejected. Photos with a long edge over 1,400 pixels are scaled down proportionally and saved as JPEG. JPEG imports use EXIF orientation when available so the saved photo appears upright. The source image stays in place. **100%** in the photo viewer refers to the dimensions of the saved image.
+The photo picker accepts JPEG and PNG files and checks the format from the file contents. Inputs larger than 30 MiB are rejected. JPEG imports apply EXIF orientation before preview and storage. Photos with a long edge over 1,400 pixels are scaled down proportionally and saved as JPEG. The source image stays in place. **100%** in the photo viewer refers to the dimensions of the saved image.
 
 The application stores each item and its photo in a `<UUID>.report` file. Running from source uses `%USERPROFILE%\DKU Lost and Found` by default. Reports remain available after restart. To give the release a separate data folder, run `java '-Ddku.data.dir=.\out\demo-data' -jar .\DKULostAndFound.jar`.
 
@@ -69,9 +78,14 @@ The application stores each item and its photo in a `<UUID>.report` file. Runnin
 | [SearchBar.java](src/SearchBar.java) and [ReportIndex.java](src/ReportIndex.java) | Translate form controls into filters and use a type index, an area index, and an ordered date index to find matching reports. |
 | [ReportForm.java](src/ReportForm.java) and [FoundItem.java](src/FoundItem.java) | Validate the report fields and capture the report metadata. |
 | [ReportStore.java](src/ReportStore.java) | Write versioned report files and load metadata and photos. The search index is updated after the file is saved. |
-| [PhotoFiles.java](src/PhotoFiles.java) and [PhotoViewer.java](src/PhotoViewer.java) | Decode, resize, preview, and display images. |
+| [PhotoFiles.java](src/PhotoFiles.java) and [PhotoViewer.java](src/PhotoViewer.java) | Validate formats, correct JPEG orientation, resize photos, and display saved images. |
 
 Each index stores references to the same immutable reports. A query starts from the smallest applicable candidate set, checks every enabled filter, and sorts matches by pickup time, newest first. Photo import, report saves, and photo loading in the detail view run off the Swing event dispatch thread.
+
+## Releases
+
+- **v1.0.2** fixes rotated or mirrored JPEG imports and rejects files whose contents are neither JPEG nor PNG. [Download and release notes](https://github.com/yiheb626-dev/CS201-FinalProject/releases/tag/v1.0.2) · [Photo import changes and tests](https://github.com/yiheb626-dev/CS201-FinalProject/blob/main/VERSION2.md)
+- [All releases](https://github.com/yiheb626-dev/CS201-FinalProject/releases)
 
 ## Credits
 
