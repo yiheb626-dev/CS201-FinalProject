@@ -19,17 +19,22 @@ final class PhotoFiles {
         try (var input = ImageIO.createImageInputStream(path.toFile())) {
             if (input == null) throw new IOException("Could not open the image.");
             var readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) throw new IOException("Choose a supported photo, such as JPEG or PNG.");
+            if (!readers.hasNext()) throw new IOException("Choose a JPEG or PNG photo.");
             var reader = readers.next();
             try {
-                reader.setInput(input, true, true);
+                String format = reader.getFormatName();
+                boolean jpeg = "JPEG".equalsIgnoreCase(format);
+                if (!jpeg && !"PNG".equalsIgnoreCase(format)) throw new IOException("Choose a JPEG or PNG photo.");
+                reader.setInput(input, false, !jpeg);
                 int largest = Math.max(reader.getWidth(0), reader.getHeight(0));
                 if (largest > 30_000) throw new IOException("Choose a smaller image.");
+                int orientation = jpeg ? JpegOrientation.read(reader) : 1;
                 // Subsample at decode time so a high-resolution photo consumes less heap memory.
                 int subsampling = Math.max(1, largest / 1400);
                 ImageReadParam read = reader.getDefaultReadParam();
                 read.setSourceSubsampling(subsampling, subsampling, 0, 0);
-                return fit(reader.read(0, read), 1400, 1400);
+                BufferedImage resized = fit(reader.read(0, read), 1400, 1400);
+                return JpegOrientation.apply(resized, orientation);
             } finally {
                 reader.dispose();
             }
