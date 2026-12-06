@@ -51,6 +51,8 @@ final class ReportForm extends JPanel {
         field(fields, "Found at  /  YYYY-MM-DD HH:MM", time, time);
         field(fields, "Location  /  choose here or click the map", area, area);
         JScrollPane notes = new JScrollPane(description);
+        // Repaint the viewport through the window buffer when the composing caret scrolls.
+        notes.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         notes.setBorder(BorderFactory.createLineBorder(Ui.LINE));
         notes.setPreferredSize(new Dimension(220, 59));
         field(fields, "Description (optional)", notes, description);

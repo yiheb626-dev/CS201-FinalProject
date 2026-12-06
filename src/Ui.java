@@ -50,7 +50,9 @@ final class Ui {
         JLabel label = new JLabel(text);
         // User-provided item names are plain text, even if they begin with "<html>".
         label.putClientProperty("html.disable", Boolean.TRUE);
-        label.setFont(new Font("Segoe UI", style, size));
+        Font font = new Font("Segoe UI", style, size);
+        if (text != null && font.canDisplayUpTo(text) >= 0) font = new Font(Font.SANS_SERIF, style, size);
+        label.setFont(font);
         label.setForeground(color);
         return label;
     }
@@ -112,6 +114,8 @@ final class Ui {
 
     static JTextField field(int columns) {
         JTextField field = new JTextField(columns);
+        // Logical fonts fall back to installed CJK fonts when the IME commits text.
+        field.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         field.setBorder(fieldBorder());
         field.setForeground(INK);
         return field;
@@ -124,6 +128,7 @@ final class Ui {
 
     static JTextArea multiline(String value, int rows) {
         JTextArea field = new JTextArea(value, rows, 24);
+        field.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         field.setLineWrap(true);
         field.setWrapStyleWord(true);
         field.setForeground(INK);
