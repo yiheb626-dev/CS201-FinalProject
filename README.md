@@ -56,7 +56,7 @@ java -jar '.\out\DKULostAndFound.jar'
 
 Pickup times use the campus time zone, Asia/Shanghai. Use `YYYY-MM-DD HH:MM` for pickup times and `YYYY-MM-DD` for search dates. The form checks the syntax of email addresses locally. It performs no email delivery or mailbox lookup.
 
-The photo picker accepts JPEG and PNG files. Inputs larger than 30 MiB are rejected. Photos with a long edge over 1,400 pixels are scaled down proportionally and saved as JPEG. The source image stays in place. **100%** in the photo viewer refers to the dimensions of the saved image.
+The photo picker accepts JPEG and PNG files. Inputs larger than 30 MiB are rejected. Photos with a long edge over 1,400 pixels are scaled down proportionally and saved as JPEG. JPEG imports use EXIF orientation when available so the saved photo appears upright. The source image stays in place. **100%** in the photo viewer refers to the dimensions of the saved image.
 
 The application stores each item and its photo in a `<UUID>.report` file. Running from source uses `%USERPROFILE%\DKU Lost and Found` by default. Reports remain available after restart. To give the release a separate data folder, run `java '-Ddku.data.dir=.\out\demo-data' -jar .\DKULostAndFound.jar`.
 
