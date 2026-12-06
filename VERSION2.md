@@ -22,10 +22,10 @@ Codex tested the Windows desktop application at commit `5f7d431` on `main` and f
 - On Windows, the packaged JAR launched and loaded the bundled example. A new report with a photo was saved and found after restart using location, item type, and date filters. The saved photo displayed in the correct orientation.
 - Manual testing of the Windows Pinyin input method was outside the scope of this verification.
 
-## Run Version 2
+## Run v1.0.2
 
-For a fresh checkout, follow the [build and packaging instructions](README.md#build-from-source-in-powershell). If you have the packaged `DKULostAndFound-version2.jar`, open PowerShell in the folder containing that file and run it with Java 17 or later.
+Download `DKULostAndFound.jar` from the v1.0.2 release. With Java 17 or later installed, open PowerShell in the download folder and run the following. [GitHub Release v1.0.2](https://github.com/yiheb626-dev/CS201-FinalProject/releases/tag/v1.0.2)
 
 ```powershell
-java -jar .\DKULostAndFound-version2.jar
+java -jar .\DKULostAndFound.jar
 ```
