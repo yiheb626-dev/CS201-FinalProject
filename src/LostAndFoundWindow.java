@@ -28,7 +28,7 @@ final class LostAndFoundWindow extends JFrame {
     private JComponent sidebarTitle;
     private JComponent sidebarContent;
     private List<FoundItem> results = List.of();
-    private boolean saving;
+    private boolean reportWriteInProgress;
 
     LostAndFoundWindow(ReportStore store) throws IOException {
         super("DKU Lost & Found");
@@ -59,7 +59,7 @@ final class LostAndFoundWindow extends JFrame {
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override public void windowClosing(WindowEvent event) {
-                if (!saving) dispose();
+                if (!reportWriteInProgress) dispose();
             }
         });
         setMinimumSize(new Dimension(1030, 580));
@@ -89,7 +89,7 @@ final class LostAndFoundWindow extends JFrame {
     }
 
     private void mapClicked(CampusArea area) {
-        if (saving) return;
+        if (reportWriteInProgress) return;
         if (form != null) {
             // A map click edits the draft location while the report form is open.
             form.setArea(area);
@@ -101,6 +101,7 @@ final class LostAndFoundWindow extends JFrame {
     }
 
     private void runSearch() {
+        if (reportWriteInProgress) return;
         try {
             ReportIndex.Filter filter = search.filter();
             results = index.search(filter);
@@ -114,7 +115,8 @@ final class LostAndFoundWindow extends JFrame {
     }
 
     private void clearSearchResults() {
-        // SearchBar has reset the controls by this point. Return to the map without running a query.
+        if (reportWriteInProgress) return;
+        search.clear();
         results = List.of();
         dismissSidebar();
     }
@@ -164,6 +166,12 @@ final class LostAndFoundWindow extends JFrame {
 
     private void showItem(FoundItem item) {
         JPanel detail = Ui.column();
+        JButton delete = Ui.destructiveButton("Delete report");
+        delete.setAlignmentX(LEFT_ALIGNMENT);
+        delete.addActionListener(ignored -> deleteReport(item, delete));
+        detail.add(delete);
+        detail.add(Box.createVerticalStrut(10));
+
         JButton photo = Ui.button("Loading photo…", false);
         photo.setEnabled(false);
         photo.setHorizontalTextPosition(SwingConstants.CENTER);
@@ -182,6 +190,7 @@ final class LostAndFoundWindow extends JFrame {
 
         JButton back = Ui.button("Back to results", false);
         back.addActionListener(ignored -> {
+            if (reportWriteInProgress) return;
             map.setSelection(search.selectedArea());
             showResults();
         });
@@ -199,8 +208,11 @@ final class LostAndFoundWindow extends JFrame {
                     BufferedImage image = get();
                     photo.setIcon(new ImageIcon(PhotoFiles.fit(image, 240, 185)));
                     photo.setText("View photo");
-                    photo.addActionListener(ignored -> new PhotoViewer(LostAndFoundWindow.this, item.name(), image)
-                            .setVisible(true));
+                    photo.addActionListener(ignored -> {
+                        if (!reportWriteInProgress) {
+                            new PhotoViewer(LostAndFoundWindow.this, item.name(), image).setVisible(true);
+                        }
+                    });
                     photo.setEnabled(true);
                 } catch (ExecutionException error) {
                     photo.setText("Photo could not be loaded");
@@ -210,6 +222,52 @@ final class LostAndFoundWindow extends JFrame {
                 }
             }
         }.execute();
+    }
+
+    private void deleteReport(FoundItem item, JButton button) {
+        if (reportWriteInProgress) return;
+        String[] choices = {"Delete", "Cancel"};
+        int choice = JOptionPane.showOptionDialog(this,
+                "Permanently delete this report and its saved photo?", "Delete report",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, choices, choices[1]);
+        if (choice != 0) return;
+
+        String previousStatus = status.getText();
+        status.setText("Deleting report…");
+        setReportWriteInProgress(true);
+        button.setEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws IOException {
+                store.delete(item.id());
+                return null;
+            }
+
+            @Override protected void done() {
+                setReportWriteInProgress(false);
+                button.setEnabled(true);
+                try {
+                    get();
+                    // Publish the removal only after disk I/O succeeds. Preserve the last result list.
+                    index.remove(item);
+                    reportCount--;
+                    updateCount();
+                    results = results.stream().filter(result -> !result.id().equals(item.id())).toList();
+                    map.setSelection(search.selectedArea());
+                    showResults();
+                    status.setText("Report deleted");
+                } catch (ExecutionException error) {
+                    deleteFailed(previousStatus, "Could not delete the report. " + error.getCause().getMessage());
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    deleteFailed(previousStatus, "The deletion was interrupted.");
+                }
+            }
+        }.execute();
+    }
+
+    private void deleteFailed(String previousStatus, String message) {
+        status.setText(previousStatus);
+        JOptionPane.showMessageDialog(this, message, "Delete report", JOptionPane.ERROR_MESSAGE);
     }
 
     private static void addDetail(JPanel panel, String title, String value) {
@@ -229,6 +287,7 @@ final class LostAndFoundWindow extends JFrame {
     }
 
     private void startReport() {
+        if (reportWriteInProgress) return;
         // Reuse the current search area as a starting location, which the user can still change.
         CampusArea area = search.selectedArea();
         form = new ReportForm(area, map::setSelection, this::save);
@@ -241,8 +300,7 @@ final class LostAndFoundWindow extends JFrame {
 
     private void save(ReportForm.Draft draft) {
         // Freeze the draft while disk I/O runs. A failed save leaves the form available to retry.
-        saving = true;
-        close.setEnabled(false);
+        setReportWriteInProgress(true);
         form.setSaving(true);
         new SwingWorker<Void, Void>() {
             @Override protected Void doInBackground() throws Exception {
@@ -251,8 +309,7 @@ final class LostAndFoundWindow extends JFrame {
             }
 
             @Override protected void done() {
-                saving = false;
-                close.setEnabled(true);
+                setReportWriteInProgress(false);
                 try {
                     get();
                     // Publish the report to in-memory search only after it is on disk.
@@ -276,13 +333,18 @@ final class LostAndFoundWindow extends JFrame {
     }
 
     private void dismissSidebar() {
-        if (saving) return;
+        if (reportWriteInProgress) return;
         leaveForm();
         sidebar.setVisible(false);
         sidebar.setSize(0, 0);
         map.setSelection(search.selectedArea());
         status.setText("Select a numbered area to browse reports");
         refreshWorkspace();
+    }
+
+    private void setReportWriteInProgress(boolean inProgress) {
+        reportWriteInProgress = inProgress;
+        close.setEnabled(!inProgress);
     }
 
     private void leaveForm() {

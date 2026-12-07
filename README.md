@@ -18,6 +18,7 @@ DKU Lost & Found is a Java Swing desktop application for reporting and finding i
 - **Report a found item.** Select **+**, enter an item name and type, choose the pickup time and location, and attach a photo. Click the map or use the location list to set the area. Include a phone number, an email address, or both.
 - **Enter Chinese with Windows Pinyin.** The item name and description support the Windows candidate list and display the selected Chinese characters.
 - **Inspect a report.** Open a result to see the item details and the finder's contact information. Select **View photo** to open the image in a separate window with zoom controls.
+- **Delete a report.** Open a result, select the red **Delete report** button, then confirm **Delete**. This permanently removes the local report and its saved photo. The results and saved report count update after the removal succeeds.
 
 ## Run on Windows
 
@@ -29,7 +30,7 @@ Install **Java 17 or later**, [download the latest `DKULostAndFound.jar`](https:
 java -jar .\DKULostAndFound.jar
 ```
 
-Choose **Search** to find the bundled `la tiao` example. The JAR initializes an empty demo data folder with that report on launch. Its contact address is a placeholder. New reports saved from the JAR stay in `%USERPROFILE%\DKU Lost and Found Demo`.
+Choose **Search** to find the bundled `la tiao` example. The JAR adds it when it initializes an empty data folder. Its contact address is a placeholder. After you delete reports and empty the folder, the example stays gone on restart. New reports saved from the JAR stay in `%USERPROFILE%\DKU Lost and Found Demo`.
 
 To upgrade, close the running app and replace the old JAR with the new download. The new version reads your existing reports from the same data folder.
 
@@ -74,16 +75,17 @@ The application stores each item and its photo in a `<UUID>.report` file. Runnin
 | Component | Responsibility |
 | --- | --- |
 | [CampusArea.java](src/CampusArea.java) and [CampusMap.java](src/CampusMap.java) | Define the 24 polygons and transform between image and screen coordinates for drawing and hit detection. |
-| [CampusWindowRoot.java](src/CampusWindowRoot.java) | Buffers main-window repaints at the display's pixel scale so Windows IME composition and sidebar updates cannot copy stale map pixels over the form. |
+| [CampusWindowRoot.java](src/CampusWindowRoot.java) | Buffers the main window and native dropdown repaints at the display's pixel scale to prevent stale pixels around forms and menus. |
 | [SearchBar.java](src/SearchBar.java) and [ReportIndex.java](src/ReportIndex.java) | Translate form controls into filters and use a type index, an area index, and an ordered date index to find matching reports. |
 | [ReportForm.java](src/ReportForm.java) and [FoundItem.java](src/FoundItem.java) | Validate the report fields and capture the report metadata. |
-| [ReportStore.java](src/ReportStore.java) | Write versioned report files and load metadata and photos. The search index is updated after the file is saved. |
+| [ReportStore.java](src/ReportStore.java) | Write and delete versioned report files and load metadata and photos. The search index reflects successful disk changes. |
 | [PhotoFiles.java](src/PhotoFiles.java) and [PhotoViewer.java](src/PhotoViewer.java) | Validate formats, correct JPEG orientation, resize photos, and display saved images. |
 
-Each index stores references to the same immutable reports. A query starts from the smallest applicable candidate set, checks every enabled filter, and sorts matches by pickup time, newest first. Photo import, report saves, and photo loading in the detail view run off the Swing event dispatch thread.
+Each index stores references to the same immutable reports. A query starts from the smallest applicable candidate set, checks every enabled filter, and sorts matches by pickup time, newest first. Photo import, report saves and deletions, and photo loading in the detail view run off the Swing event dispatch thread.
 
 ## Releases
 
+- **v1.0.3** adds local report deletion and fixes stale pixels when opening or scrolling Windows dropdowns. [Download and release notes](https://github.com/yiheb626-dev/CS201-FinalProject/releases/tag/v1.0.3)
 - **v1.0.2** fixes rotated or mirrored JPEG imports and rejects files whose contents are neither JPEG nor PNG. [Download and release notes](https://github.com/yiheb626-dev/CS201-FinalProject/releases/tag/v1.0.2) · [Photo import changes and tests](https://github.com/yiheb626-dev/CS201-FinalProject/blob/main/VERSION2.md)
 - [All releases](https://github.com/yiheb626-dev/CS201-FinalProject/releases)
 

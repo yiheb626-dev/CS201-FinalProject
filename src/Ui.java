@@ -1,5 +1,6 @@
 import javax.swing.*;
 import javax.swing.border.Border;
+import javax.swing.plaf.basic.ComboPopup;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 
@@ -23,7 +24,15 @@ final class Ui {
         // native window so opening or closing one never paints into the form buffer.
         PopupFactory.setSharedInstance(new PopupFactory() {
             @Override public Popup getPopup(Component owner, Component contents, int x, int y) {
-                return getPopup(owner, contents, x, y, contents instanceof JPopupMenu || contents instanceof JToolTip);
+                Popup popup = getPopup(owner, contents, x, y, contents instanceof JPopupMenu || contents instanceof JToolTip);
+                if (contents instanceof ComboPopup combo) {
+                    CampusWindowRoot.bufferPopup(contents);
+                    // Repaint scrolled options instead of copying pixels from the native popup window.
+                    if (combo.getList().getParent() instanceof JViewport viewport) {
+                        viewport.setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+                    }
+                }
+                return popup;
             }
         });
 
@@ -58,18 +67,27 @@ final class Ui {
     }
 
     static JButton button(String title, boolean primary) {
+        return primary ? button(title, GREEN, Color.WHITE, new Color(0x0B5935))
+                : button(title, PALE, BLUE, new Color(0xDCE9F5));
+    }
+
+    static JButton destructiveButton(String title) {
+        return button(title, new Color(0xB32626), Color.WHITE, new Color(0x961F1F));
+    }
+
+    private static JButton button(String title, Color background, Color foreground, Color rollover) {
         JButton button = new JButton(title) {
             @Override protected void paintComponent(Graphics original) {
                 Graphics2D graphics = (Graphics2D) original.create();
                 antialias(graphics);
-                Color fill = primary ? GREEN : PALE;
+                Color fill = background;
                 if (!isEnabled()) fill = LINE;
                 else if (getModel().isPressed()) fill = fill.darker();
-                else if (getModel().isRollover()) fill = primary ? new Color(0x0B5935) : new Color(0xDCE9F5);
+                else if (getModel().isRollover()) fill = rollover;
                 graphics.setColor(fill);
                 graphics.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
                 if (isFocusOwner()) {
-                    graphics.setColor(primary ? Color.WHITE : BLUE);
+                    graphics.setColor(foreground);
                     graphics.drawRoundRect(3, 3, getWidth() - 7, getHeight() - 7, 8, 8);
                 }
                 graphics.dispose();
@@ -79,7 +97,7 @@ final class Ui {
         button.setBorder(BorderFactory.createEmptyBorder(8, 13, 8, 13));
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);
-        button.setForeground(primary ? Color.WHITE : BLUE);
+        button.setForeground(foreground);
         button.setFont(new Font("Segoe UI", Font.BOLD, 14));
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return button;

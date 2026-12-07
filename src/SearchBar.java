@@ -56,10 +56,7 @@ final class SearchBar extends JPanel {
         search.addActionListener(ignored -> onSearch.run());
         from.addActionListener(ignored -> onSearch.run());
         through.addActionListener(ignored -> onSearch.run());
-        reset.addActionListener(ignored -> {
-            clear();
-            onClear.run();
-        });
+        reset.addActionListener(ignored -> onClear.run());
         add.addActionListener(ignored -> onAdd.run());
         add(controls, BorderLayout.CENTER);
         JPanel addSlot = new JPanel(new GridBagLayout());
