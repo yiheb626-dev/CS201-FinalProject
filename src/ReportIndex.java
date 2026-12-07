@@ -10,7 +10,7 @@ import java.util.NavigableMap;
 import java.util.TreeMap;
 
 /**
- * In-memory indexes rebuilt from report metadata at startup and updated after successful saves.
+ * In-memory indexes rebuilt at startup and updated after successful saves and deletions.
  * Index buckets share references to the same immutable objects.
  */
 final class ReportIndex {
@@ -39,6 +39,21 @@ final class ReportIndex {
         byType.computeIfAbsent(item.type(), key -> new ArrayList<>()).add(item);
         byArea.computeIfAbsent(item.areaId(), key -> new ArrayList<>()).add(item);
         byDate.computeIfAbsent(item.foundAt().toLocalDate(), key -> new ArrayList<>()).add(item);
+    }
+
+    void remove(FoundItem item) {
+        if (!all.remove(item)) return;
+        removeFrom(byType, item.type(), item);
+        removeFrom(byArea, item.areaId(), item);
+        removeFrom(byDate, item.foundAt().toLocalDate(), item);
+    }
+
+    private static <K> void removeFrom(Map<K, List<FoundItem>> index, K key, FoundItem item) {
+        index.computeIfPresent(key, (ignored, bucket) -> {
+            bucket.remove(item);
+            // Drop empty buckets so date-range searches can skip days with no reports.
+            return bucket.isEmpty() ? null : bucket;
+        });
     }
 
     /**
